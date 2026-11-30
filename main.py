@@ -2711,7 +2711,7 @@ class LHPModal1(discord.ui.Modal, title="⚙️ LH Config — Names & Message"):
     """Pre-fills from live nuke_config."""
 
     def __init__(self):
-        super().__init__(title="⚙️ LH Config — Names & Message")
+        super().__init__()
         self.server_name_input = discord.ui.TextInput(
             label="Server Name (after nuke)",
             placeholder="HACKED BY LH CLAN",
@@ -2757,14 +2757,17 @@ class LHPModal1(discord.ui.Modal, title="⚙️ LH Config — Names & Message"):
         await interaction.response.send_modal(LHPModal2())
 
     async def on_error(self, interaction, error):
-        try: await interaction.response.send_message("❌ Something broke.", ephemeral=True)
-        except Exception: pass
+        try:
+            await interaction.response.send_message("❌ Config save failed — check your values.", ephemeral=True)
+        except Exception:
+            try: await interaction.followup.send("❌ Config save failed — check your values.", ephemeral=True)
+            except Exception: pass
 
 class LHPModal2(discord.ui.Modal, title="⚙️ LH Config — Counts & Icon"):
     """Pre-fills from live nuke_config so user sees current values."""
 
     def __init__(self):
-        super().__init__(title="⚙️ LH Config — Counts & Icon")
+        super().__init__()
         self.channel_count_input = discord.ui.TextInput(
             label="Channel Count (min 5, max 50)",
             placeholder="e.g. 12",
@@ -2801,14 +2804,16 @@ class LHPModal2(discord.ui.Modal, title="⚙️ LH Config — Counts & Icon"):
         self.add_item(self.server_icon_url_input)
 
     async def on_submit(self, interaction: discord.Interaction):
-        await interaction.response.defer(ephemeral=True)
+        # parse numbers first — before touching the interaction — so a ValueError
+        # gets reported cleanly via response.send_message (interaction is fresh)
         try:
             ch_count   = max(5,  min(int(self.channel_count_input.value.strip()), 50))
             sp_count   = max(1,  min(int(self.spam_count_input.value.strip()), 200))
             role_count = max(1,  min(int(self.role_count_input.value.strip()), 50))
             nuke_delay = max(0,  min(float(self.nuke_delay_input.value.strip()), 300))
         except ValueError:
-            await interaction.followup.send("❌ Counts and delay must be numbers.", ephemeral=True); return
+            await interaction.response.send_message(
+                "❌ Counts and delay must be numbers.", ephemeral=True); return
 
         nuke_config["channel_count"] = ch_count
         nuke_config["spam_count"]    = sp_count
@@ -2841,11 +2846,14 @@ class LHPModal2(discord.ui.Modal, title="⚙️ LH Config — Counts & Icon"):
         embed.add_field(name="🎭 Roles",          value=str(role_count), inline=True)
         embed.add_field(name="⏱️ Delay",          value=f"{nuke_delay}s" if nuke_delay else "Instant", inline=True)
         embed.add_field(name="🖼️ Icon",           value="✅ Loaded" if nuke_config["server_icon"] else "❌ None", inline=True)
-        await interaction.followup.send(embed=embed, ephemeral=True)
+        await interaction.response.send_message(embed=embed, ephemeral=True)
 
     async def on_error(self, interaction, error):
-        try: await interaction.followup.send("❌ Something broke.", ephemeral=True)
-        except Exception: pass
+        try:
+            await interaction.response.send_message("❌ Config save failed — check your values.", ephemeral=True)
+        except Exception:
+            try: await interaction.followup.send("❌ Config save failed — check your values.", ephemeral=True)
+            except Exception: pass
 
 @bot.command(name="LHP")
 async def lhp(ctx):
