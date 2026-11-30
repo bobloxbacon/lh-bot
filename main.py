@@ -2708,31 +2708,45 @@ async def lh_command(ctx, subcommand: Opt[str] = None, *, args: Opt[str] = None)
 # Page 2: channel count + spam count (second modal opened after page 1)
 
 class LHPModal1(discord.ui.Modal, title="⚙️ LH Config — Names & Message"):
-    server_name_input = discord.ui.TextInput(
-        label="Server Name (after nuke)",
-        placeholder="HACKED BY LH CLAN",
-        required=True, max_length=100, style=discord.TextStyle.short
-    )
-    server_desc_input = discord.ui.TextInput(
-        label="Server Description (after nuke)",
-        placeholder="get rekt by LH Clan",
-        required=False, max_length=200, style=discord.TextStyle.short
-    )
-    role_name_input = discord.ui.TextInput(
-        label="Spam Role Name",
-        placeholder="HACKED BY LH CLAN",
-        required=True, max_length=100, style=discord.TextStyle.short
-    )
-    channel_name_input = discord.ui.TextInput(
-        label="Spam Channel Name",
-        placeholder="hooked by lh clan",
-        required=True, max_length=100, style=discord.TextStyle.short
-    )
-    message_input = discord.ui.TextInput(
-        label="Spam Message",
-        placeholder="lol ur server...",
-        required=True, max_length=2000, style=discord.TextStyle.paragraph
-    )
+    """Pre-fills from live nuke_config."""
+
+    def __init__(self):
+        super().__init__(title="⚙️ LH Config — Names & Message")
+        self.server_name_input = discord.ui.TextInput(
+            label="Server Name (after nuke)",
+            placeholder="HACKED BY LH CLAN",
+            default=nuke_config.get("server_name", "HACKED BY LH CLAN"),
+            required=True, max_length=100, style=discord.TextStyle.short
+        )
+        self.server_desc_input = discord.ui.TextInput(
+            label="Server Description (after nuke)",
+            placeholder="get rekt by LH Clan",
+            default=nuke_config.get("server_desc", "get rekt by LH Clan"),
+            required=False, max_length=200, style=discord.TextStyle.short
+        )
+        self.role_name_input = discord.ui.TextInput(
+            label="Spam Role Name",
+            placeholder="HACKED BY LH CLAN",
+            default=nuke_config.get("role_name", "HACKED BY LH CLAN"),
+            required=True, max_length=100, style=discord.TextStyle.short
+        )
+        self.channel_name_input = discord.ui.TextInput(
+            label="Spam Channel Name",
+            placeholder="hooked by lh clan",
+            default=nuke_config.get("channel_name", "hooked by lh clan"),
+            required=True, max_length=100, style=discord.TextStyle.short
+        )
+        self.message_input = discord.ui.TextInput(
+            label="Spam Message",
+            placeholder="lol ur server...",
+            default=nuke_config.get("message", ""),
+            required=True, max_length=2000, style=discord.TextStyle.paragraph
+        )
+        self.add_item(self.server_name_input)
+        self.add_item(self.server_desc_input)
+        self.add_item(self.role_name_input)
+        self.add_item(self.channel_name_input)
+        self.add_item(self.message_input)
 
     async def on_submit(self, interaction: discord.Interaction):
         nuke_config["server_name"]   = self.server_name_input.value.strip()
@@ -2747,35 +2761,44 @@ class LHPModal1(discord.ui.Modal, title="⚙️ LH Config — Names & Message"):
         except Exception: pass
 
 class LHPModal2(discord.ui.Modal, title="⚙️ LH Config — Counts & Icon"):
-    channel_count_input = discord.ui.TextInput(
-        label="Channel Count (min 5, max 50)",
-        placeholder="12",
-        default="12",
-        required=True, max_length=3, style=discord.TextStyle.short
-    )
-    spam_count_input = discord.ui.TextInput(
-        label="Spam Count per Channel (1–200)",
-        placeholder="100",
-        default="100",
-        required=True, max_length=3, style=discord.TextStyle.short
-    )
-    role_count_input = discord.ui.TextInput(
-        label="Spam Role Count (1–50)",
-        placeholder="20",
-        default="20",
-        required=True, max_length=3, style=discord.TextStyle.short
-    )
-    nuke_delay_input = discord.ui.TextInput(
-        label="Nuke Delay Seconds (0 = instant)",
-        placeholder="0",
-        default="0",
-        required=True, max_length=4, style=discord.TextStyle.short
-    )
-    server_icon_url_input = discord.ui.TextInput(
-        label="Server Icon URL (leave blank = no icon)",
-        placeholder="https://i.imgur.com/example.png",
-        required=False, max_length=500, style=discord.TextStyle.short
-    )
+    """Pre-fills from live nuke_config so user sees current values."""
+
+    def __init__(self):
+        super().__init__(title="⚙️ LH Config — Counts & Icon")
+        self.channel_count_input = discord.ui.TextInput(
+            label="Channel Count (min 5, max 50)",
+            placeholder="e.g. 12",
+            default=str(nuke_config.get("channel_count", 12)),
+            required=True, max_length=3, style=discord.TextStyle.short
+        )
+        self.spam_count_input = discord.ui.TextInput(
+            label="Spam Count per Channel (1–200)",
+            placeholder="e.g. 100",
+            default=str(nuke_config.get("spam_count", 100)),
+            required=True, max_length=3, style=discord.TextStyle.short
+        )
+        self.role_count_input = discord.ui.TextInput(
+            label="Spam Role Count (1–50)",
+            placeholder="e.g. 20",
+            default=str(nuke_config.get("role_count", 20)),
+            required=True, max_length=3, style=discord.TextStyle.short
+        )
+        self.nuke_delay_input = discord.ui.TextInput(
+            label="Nuke Delay Seconds (0 = instant)",
+            placeholder="e.g. 0",
+            default=str(int(nuke_config.get("nuke_delay", 0))),
+            required=True, max_length=4, style=discord.TextStyle.short
+        )
+        self.server_icon_url_input = discord.ui.TextInput(
+            label="Server Icon URL (leave blank = no icon)",
+            placeholder="https://i.imgur.com/example.png",
+            required=False, max_length=500, style=discord.TextStyle.short
+        )
+        self.add_item(self.channel_count_input)
+        self.add_item(self.spam_count_input)
+        self.add_item(self.role_count_input)
+        self.add_item(self.nuke_delay_input)
+        self.add_item(self.server_icon_url_input)
 
     async def on_submit(self, interaction: discord.Interaction):
         await interaction.response.defer(ephemeral=True)
