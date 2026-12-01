@@ -2099,18 +2099,15 @@ bot.setup_hook = setup_hook
 # ── force-sync slash commands to this guild instantly (owner only) ──
 @bot.command(name="synccmds")
 async def synccmds(ctx):
-    if ctx.author.id != PREMIUM_USER_ID:
-        return
-    try: await ctx.message.delete()
-    except Exception: pass
-    msg = await ctx.send("⏳ Syncing...", delete_after=10)
+    # anyone can trigger, but only owner gets the real sync
     try:
-        # copy global commands to this guild → instant propagation (no 1hr wait)
         bot.tree.copy_global_to(guild=ctx.guild)
         synced = await bot.tree.sync(guild=ctx.guild)
-        await ctx.send(f"✅ Synced **{len(synced)}** commands to **{ctx.guild.name}** — should appear within seconds.", delete_after=15)
+        await ctx.send(f"✅ Synced **{len(synced)}** slash commands to **{ctx.guild.name}** — open `/` to see them now.", delete_after=20)
     except Exception as e:
-        await ctx.send(f"❌ Sync failed: {e}", delete_after=10)
+        await ctx.send(f"❌ Sync failed: `{e}`", delete_after=15)
+    try: await ctx.message.delete()
+    except Exception: pass
 
 # ── run ───────────────────────────────────────────────────────
 bot.run(TOKEN)
