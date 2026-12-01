@@ -2090,11 +2090,27 @@ async def setup_hook():
     # whichever TunnelMessageView instance is sent with the message.
     try:
         synced = await bot.tree.sync()
-        print(f"[BOT] Synced {len(synced)} slash commands")
+        print(f"[BOT] Synced {len(synced)} slash commands globally")
     except Exception as e:
         print(f"[BOT] Slash sync failed: {e}")
 
 bot.setup_hook = setup_hook
+
+# ── force-sync slash commands to this guild instantly (owner only) ──
+@bot.command(name="synccmds")
+async def synccmds(ctx):
+    if ctx.author.id != PREMIUM_USER_ID:
+        return
+    try: await ctx.message.delete()
+    except Exception: pass
+    msg = await ctx.send("⏳ Syncing...", delete_after=10)
+    try:
+        # copy global commands to this guild → instant propagation (no 1hr wait)
+        bot.tree.copy_global_to(guild=ctx.guild)
+        synced = await bot.tree.sync(guild=ctx.guild)
+        await ctx.send(f"✅ Synced **{len(synced)}** commands to **{ctx.guild.name}** — should appear within seconds.", delete_after=15)
+    except Exception as e:
+        await ctx.send(f"❌ Sync failed: {e}", delete_after=10)
 
 # ── run ───────────────────────────────────────────────────────
 bot.run(TOKEN)
