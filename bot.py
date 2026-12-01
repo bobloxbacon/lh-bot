@@ -2088,6 +2088,11 @@ async def setup_hook():
     # sent with each !dmt / !dmtreply call, which is correct.
     # Discord re-resolves the custom_id "tunnel_reply" through
     # whichever TunnelMessageView instance is sent with the message.
+    try:
+        synced = await bot.tree.sync()
+        print(f"[BOT] Synced {len(synced)} slash commands")
+    except Exception as e:
+        print(f"[BOT] Slash sync failed: {e}")
 
 bot.setup_hook = setup_hook
 
