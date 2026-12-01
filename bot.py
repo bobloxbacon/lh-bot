@@ -766,13 +766,14 @@ async def dmt_list(ctx):
 # ══════════════════════════════════════════════════════════════
 
 @bot.event
+@bot.event
 async def on_ready():
     for guild in bot.guilds:
         snapshot_roles(guild)
         snapshot_channels(guild)
     try:
-        await bot.tree.sync()
-        print(f"[LH] Synced slash commands")
+        synced = await bot.tree.sync()
+        print(f"[LH] Synced {len(synced)} slash commands globally")
     except Exception as e:
         print(f"[LH] Slash sync failed: {e}")
     print(f"[LH] {bot.user} online — {len(bot.guilds)} servers")
@@ -1938,6 +1939,8 @@ def _parse_duration(raw: str) -> float:
         return 0.0
 
 @bot.tree.command(name="spam", description="Spam a channel with the LH promo message (10 msgs, spaced over your chosen time)")
+@app_commands.allowed_installs(guilds=True, users=True)
+@app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
 @app_commands.describe(
     channel="Channel to spam",
     time="Total time to spread 10 messages over — e.g. '1min', '30s', '45'. Leave blank for instant."
@@ -1968,6 +1971,8 @@ async def spam_cmd(interaction: discord.Interaction, channel: discord.TextChanne
     await interaction.followup.send(embed=embed, ephemeral=True)
 
 @bot.tree.command(name="premspam", description="[Premium] Spam any channel with a custom message and custom count")
+@app_commands.allowed_installs(guilds=True, users=True)
+@app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
 @app_commands.describe(
     channel="Channel to spam",
     message="Your custom spam message",
