@@ -180,7 +180,7 @@ async def _notify_phish_hit(user_id: str, ip: str, user_agent: str, ts: str):
 
 
 def _run_flask():
-    flask_app.run(host="0.0.0.0", port=8080, debug=False, use_reloader=False)
+    flask_app.run(host="0.0.0.0", port=8081, debug=False, use_reloader=False)
 
 
 # start Flask in background thread before bot connects
