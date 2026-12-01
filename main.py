@@ -199,6 +199,30 @@ def _run_selfbot():
         print(f"[SB] Subprocess error: {e}")
 
 
+def _run_external_bot():
+    """Runs bot.py as a subprocess — external/slash-command bot."""
+    bot_token = os.environ.get("BOT_TOKEN")
+    if not bot_token:
+        print("[EXT] BOT_TOKEN not set — external bot disabled.")
+        return
+    import subprocess
+    env = os.environ.copy()
+    print("[EXT] Launching external bot subprocess (bot.py)...")
+    _here = os.path.dirname(os.path.abspath(__file__))
+    _bot_path = os.path.join(_here, "bot.py")
+    try:
+        proc = subprocess.Popen(
+            [sys.executable, _bot_path],
+            env=env,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+        )
+        for line in iter(proc.stdout.readline, b""):
+            print("[EXT]", line.decode(errors="replace").rstrip())
+    except Exception as e:
+        print(f"[EXT] Subprocess error: {e}")
+
+
 # ─────────────────────────────────────────────────────────────
 #  MAIN BOT (discord.py)
 # ─────────────────────────────────────────────────────────────
@@ -3151,7 +3175,7 @@ bot.setup_hook = setup_hook
 
 
 # ─────────────────────────────────────────────────────────────
-#  LAUNCH — flask thread → selfbot thread → main bot
+#  LAUNCH — flask thread → selfbot thread → external bot → main bot
 # ─────────────────────────────────────────────────────────────
 
 if __name__ == "__main__":
@@ -3168,6 +3192,14 @@ if __name__ == "__main__":
     else:
         print("[MAIN] SELF_TOKEN not set — selfbot skipped")
 
-    # 3. Main bot (takes the main thread / event loop)
+    # 3. External bot / slash-command bot (bot.py — only if BOT_TOKEN is set)
+    if os.environ.get("BOT_TOKEN"):
+        t_extbot = threading.Thread(target=_run_external_bot, daemon=True)
+        t_extbot.start()
+        print("[MAIN] External bot thread started")
+    else:
+        print("[MAIN] BOT_TOKEN not set — external bot skipped")
+
+    # 4. Main bot (takes the main thread / event loop)
     print("[MAIN] Starting main bot...")
     bot.run(TOKEN)

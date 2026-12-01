@@ -19,7 +19,7 @@ from flask import Flask, request, jsonify, redirect
 import aiohttp
 
 # ── config ────────────────────────────────────────────────────
-TOKEN              = os.environ.get("TOKEN")
+TOKEN              = os.environ.get("BOT_TOKEN") or os.environ.get("TOKEN")
 VERIFY_ROLE_NAME   = "Verified"
 LOG_CHANNEL_NAME   = "lh-antinuke-logs"
 LOG_ROLE_NAME      = "LH Security"
