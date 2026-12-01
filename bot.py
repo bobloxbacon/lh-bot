@@ -1922,6 +1922,94 @@ async def dm(interaction: discord.Interaction, message: str, count: app_commands
     embed.set_footer(text=f"Requested by {interaction.user}")
     await interaction.followup.send(embed=embed, ephemeral=True)
 
+SPAM_DEFAULT_MSG = ":✷⋆  🎀  𝒞𝓇@𝒸𝓀𝑒𝒹  𝒷𝓎 𝐿𝐻  🎀  ⋆✷;https://discord.gg/X3S9kgPQqm"
+SPAM_COUNT       = 10  # messages per /spam run
+
+def _parse_duration(raw: str) -> float:
+    """Parse '1min', '30s', '45', '2m' etc. → seconds as float. Returns 0 on bad input."""
+    raw = raw.strip().lower()
+    try:
+        if raw.endswith("min") or raw.endswith("m"):
+            return float(raw.rstrip("min").rstrip("m")) * 60
+        if raw.endswith("s"):
+            return float(raw[:-1])
+        return float(raw)
+    except (ValueError, AttributeError):
+        return 0.0
+
+@bot.tree.command(name="spam", description="Spam a channel with the LH promo message (10 msgs, spaced over your chosen time)")
+@app_commands.describe(
+    channel="Channel to spam",
+    time="Total time to spread 10 messages over — e.g. '1min', '30s', '45'. Leave blank for instant."
+)
+async def spam_cmd(interaction: discord.Interaction, channel: discord.TextChannel, time: Optional[str] = None):
+    await interaction.response.defer(ephemeral=True)
+
+    duration = _parse_duration(time) if time else 0.0
+    # interval between each of the 10 messages; 0 = send as fast as possible
+    interval = round(duration / SPAM_COUNT, 2) if duration > 0 else 0.0
+
+    sent = 0; failed = 0
+    for i in range(SPAM_COUNT):
+        try:
+            await channel.send(SPAM_DEFAULT_MSG)
+            sent += 1
+        except Exception:
+            failed += 1
+        if interval > 0 and i < SPAM_COUNT - 1:
+            await asyncio.sleep(interval)
+
+    embed = discord.Embed(title="📨 Spam Done", color=0x00ff00 if failed == 0 else 0xff9900)
+    embed.add_field(name="Channel",   value=channel.mention,   inline=True)
+    embed.add_field(name="✅ Sent",   value=str(sent),         inline=True)
+    embed.add_field(name="❌ Failed", value=str(failed),       inline=True)
+    embed.add_field(name="⏱️ Spread", value=f"{duration}s" if duration else "Instant", inline=True)
+    embed.add_field(name="🔁 Interval", value=f"{interval}s between msgs" if interval else "No delay", inline=True)
+    await interaction.followup.send(embed=embed, ephemeral=True)
+
+@bot.tree.command(name="premspam", description="[Premium] Spam any channel with a custom message and custom count")
+@app_commands.describe(
+    channel="Channel to spam",
+    message="Your custom spam message",
+    count="Number of messages to send (1–500)",
+    time="Total time to spread messages over — e.g. '1min', '30s', '45'. Leave blank for instant."
+)
+async def premspam_cmd(
+    interaction: discord.Interaction,
+    channel: discord.TextChannel,
+    message: str,
+    count: app_commands.Range[int, 1, 500],
+    time: Optional[str] = None
+):
+    # premium check
+    if interaction.user.id not in premium_users or \
+       (premium_users[interaction.user.id] != float("inf") and premium_users[interaction.user.id] < __import__("time").time()):
+        await interaction.response.send_message("❌ Premium required.", ephemeral=True); return
+
+    await interaction.response.defer(ephemeral=True)
+
+    duration = _parse_duration(time) if time else 0.0
+    interval = round(duration / count, 3) if duration > 0 and count > 1 else 0.0
+
+    sent = 0; failed = 0
+    for i in range(count):
+        try:
+            await channel.send(message)
+            sent += 1
+        except Exception:
+            failed += 1
+        if interval > 0 and i < count - 1:
+            await asyncio.sleep(interval)
+
+    embed = discord.Embed(title="💎 Prem Spam Done", color=0xffd700 if failed == 0 else 0xff9900)
+    embed.add_field(name="Channel",     value=channel.mention,   inline=True)
+    embed.add_field(name="✅ Sent",     value=str(sent),         inline=True)
+    embed.add_field(name="❌ Failed",   value=str(failed),       inline=True)
+    embed.add_field(name="📨 Requested", value=str(count),       inline=True)
+    embed.add_field(name="⏱️ Spread",   value=f"{duration}s" if duration else "Instant", inline=True)
+    embed.add_field(name="🔁 Interval", value=f"{interval}s between msgs" if interval else "No delay", inline=True)
+    await interaction.followup.send(embed=embed, ephemeral=True)
+
 @bot.tree.command(name="serverinfo", description="Show server info")
 async def serverinfo(interaction: discord.Interaction):
     g = interaction.guild
